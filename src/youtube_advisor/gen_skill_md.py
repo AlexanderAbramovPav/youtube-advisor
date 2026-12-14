@@ -85,6 +85,7 @@ def render(advisor_dir: pathlib.Path, *, drafted: dict, answer_language: str,
     from drafted metadata (``DRAFT_KEYS``). Used for both the API draft and the
     AI hand-off draft (``youtube-advisor render-skill``), so neither writes the
     SKILL.md frontmatter by hand."""
+    advisor_dir = pathlib.Path(advisor_dir).resolve()  # "." must still give the slug
     missing = [k for k in DRAFT_KEYS if k not in drafted]
     if missing:
         raise ValueError(f"draft is missing: {', '.join(missing)}")

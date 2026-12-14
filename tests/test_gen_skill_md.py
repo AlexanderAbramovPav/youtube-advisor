@@ -189,3 +189,22 @@ def test_render_skill_cli_rejects_incomplete_draft(tmp_path):
     assert res.exit_code != 0
     assert "anti_patterns" in res.output
     assert not (advisor / "SKILL.md").exists()
+
+
+def test_render_skill_cli_from_inside_advisor_dir_keeps_slug(tmp_path, monkeypatch):
+    from click.testing import CliRunner
+    from youtube_advisor._md import parse_frontmatter
+    from youtube_advisor.cli import main
+
+    advisor = _setup_advisor(tmp_path, n_videos=2)
+    _hand_off(advisor)
+    draft = tmp_path / "draft.json"
+    draft.write_text(json.dumps({"description": "d", "purpose": "p",
+                                 "anti_patterns": ["a"], "example_queries": ["q"]}))
+    monkeypatch.chdir(advisor)
+
+    res = CliRunner().invoke(main, ["render-skill", ".", "--draft", str(draft)])
+
+    assert res.exit_code == 0, res.output
+    fm, _ = parse_frontmatter((advisor / "SKILL.md").read_text())
+    assert fm["name"] == "yc-advisor"
