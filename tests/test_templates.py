@@ -1,13 +1,12 @@
 import json
 
-from jinja2 import Environment, FileSystemLoader
+import pytest
 
-from youtube_advisor._paths import TEMPLATES_DIR as _TEMPLATES_DIR
-TEMPLATES_DIR = str(_TEMPLATES_DIR)
+from youtube_advisor._md import parse_frontmatter, template_env
 
 
 def _env():
-    return Environment(loader=FileSystemLoader(TEMPLATES_DIR), keep_trailing_newline=True)
+    return template_env()
 
 
 def _full_context():
@@ -44,6 +43,21 @@ def test_skill_md_renders_without_placeholders():
     assert "name: yc-advisor" in out
     assert "@ycombinator" in out
     assert "Answer in Russian" in out
+
+
+@pytest.mark.parametrize("description", [
+    "Use when: asking about pricing, offers or leads.",
+    '"Quoted" start, a # hash and \'single\' quotes: all in one.',
+    "First line.\nSecond line: after a newline.",
+    "Отвечает по-русски: «цитаты» & <теги> — без потерь.",
+    "- looks like a list item",
+])
+def test_skill_md_frontmatter_description_round_trips(description):
+    ctx = {**_full_context(), "generated_description": description}
+    out = _env().get_template("advisor.SKILL.md.tmpl").render(**ctx)
+    fm, body = parse_frontmatter(out)
+    assert fm == {"name": "yc-advisor", "description": description}
+    assert body.lstrip().startswith("# @ycombinator advisor")
 
 
 def test_agents_md_renders_without_frontmatter():

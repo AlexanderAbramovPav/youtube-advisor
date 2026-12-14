@@ -1,12 +1,10 @@
 from __future__ import annotations
 import json
 import pathlib
-from jinja2 import Environment, FileSystemLoader
 
 from ._llm import call_tool
-from ._md import sample_transcripts
+from ._md import sample_transcripts, template_env
 from ._naming import short_slug
-from ._paths import TEMPLATES_DIR
 
 
 def _sample_transcripts(advisor_dir: pathlib.Path, n: int = 8) -> list[str]:
@@ -75,7 +73,7 @@ def generate(advisor_dir: pathlib.Path, *, user_intent: str, answer_language: st
                            answer_language, quote_style, samples)
     drafted = call_tool(prompt, tool_name="emit_skill_metadata", schema=schema)
 
-    env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), keep_trailing_newline=True)
+    env = template_env()
     ctx = {
         "channel_slug": short_slug(advisor_dir.name),
         "advisor_title": f"{channel_display_name} advisor",

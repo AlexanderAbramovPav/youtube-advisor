@@ -5,7 +5,6 @@ import shutil
 from datetime import date, datetime, timezone
 
 import click
-from jinja2 import Environment, FileSystemLoader
 
 from ._cookies import resolve_cookies
 from ._progress import Progress
@@ -19,7 +18,7 @@ from ._paths import TEMPLATES_DIR
 from .gen_benchmark import generate as gen_bench
 from .eval_runner import run as run_evals
 from .postrun_guide import bootstrap_guide
-from ._md import parse_frontmatter, dump_yaml, sample_transcripts
+from ._md import parse_frontmatter, dump_yaml, sample_transcripts, template_env
 from ._naming import short_slug
 
 
@@ -170,7 +169,7 @@ def _write_stub_skill(
         f"What advice has {channel_display_name} given on V?",
     ]
 
-    env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), keep_trailing_newline=True)
+    env = template_env()
     ctx = {
         "channel_slug": slug,
         "advisor_title": f"{channel_display_name} advisor",
