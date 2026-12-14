@@ -138,3 +138,54 @@ def test_generate_passes_correct_context_to_templates(tmp_path):
     answer_tmpl = (advisor / "assets" / "answer_template.md").read_text()
     # translation-first branch produces verbatim italic + translated quote
     assert "translated_quote" not in answer_tmpl  # placeholder rendered/empty in context
+
+
+# ----- render-skill (AI hand-off path) -----
+
+def _hand_off(advisor):
+    (advisor / ".pending-llm-draft.json").write_text(json.dumps({
+        "answer_language": "ru", "quote_style": "translation-first",
+        "channel_display_name": "@yc",
+    }))
+
+
+def test_render_skill_cli_writes_valid_frontmatter(tmp_path):
+    from click.testing import CliRunner
+    from youtube_advisor._md import parse_frontmatter
+    from youtube_advisor.cli import main
+
+    advisor = _setup_advisor(tmp_path, n_videos=2)
+    _hand_off(advisor)
+    description = 'Use when: asking about "offers", # pricing\nor leads — по-русски: «да».'
+    draft = tmp_path / "draft.json"
+    draft.write_text(json.dumps({
+        "description": description, "purpose": "Answers YC questions.",
+        "anti_patterns": ["Don't paraphrase."],
+        "example_queries": ["How to hire?", "When to pivot?"],
+    }, ensure_ascii=False))
+
+    res = CliRunner().invoke(main, ["render-skill", str(advisor), "--draft", str(draft)])
+
+    assert res.exit_code == 0, res.output
+    fm, body = parse_frontmatter((advisor / "SKILL.md").read_text())
+    assert fm == {"name": "yc-advisor", "description": description}
+    assert "Don't paraphrase." in body and "When to pivot?" in body
+    assert (advisor / "AGENTS.md").exists() and (advisor / "README.md").exists()
+    assert (advisor / ".pending-llm-draft.json").exists()  # deleting it stays the AI's step
+
+
+def test_render_skill_cli_rejects_incomplete_draft(tmp_path):
+    from click.testing import CliRunner
+    from youtube_advisor.cli import main
+
+    advisor = _setup_advisor(tmp_path, n_videos=2)
+    _hand_off(advisor)
+    draft = tmp_path / "draft.json"
+    draft.write_text(json.dumps({"description": "x", "purpose": "y",
+                                 "anti_patterns": "not a list", "example_queries": []}))
+
+    res = CliRunner().invoke(main, ["render-skill", str(advisor), "--draft", str(draft)])
+
+    assert res.exit_code != 0
+    assert "anti_patterns" in res.output
+    assert not (advisor / "SKILL.md").exists()

@@ -164,5 +164,41 @@ def status(advisor_dir):
     click.echo(" · ".join(parts))
 
 
+@main.command("render-skill")
+@click.argument("advisor_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--draft", "draft_path", required=True, type=click.Path(exists=True, dir_okay=False),
+              help="JSON file with the drafted description, purpose, anti_patterns "
+                   "and example_queries (the schema in .pending-llm-draft.json).")
+def render_skill(advisor_dir, draft_path):
+    """Render SKILL.md / AGENTS.md / README.md from an AI-drafted JSON.
+
+    The hand-off step for runs without ANTHROPIC_API_KEY: answer language,
+    quote style and channel name come from <advisor>/.pending-llm-draft.json.
+    The description is written as a quoted YAML string, so the frontmatter
+    stays valid whatever the text holds. Does not delete the hand-off file.
+    """
+    import json
+    import pathlib
+
+    from .gen_skill_md import render
+
+    out = pathlib.Path(advisor_dir)
+    pending = out / ".pending-llm-draft.json"
+    if not pending.exists():
+        raise click.ClickException(f"{pending} not found: render-skill needs the hand-off file.")
+    hand_off = json.loads(pending.read_text())
+    try:
+        drafted = json.loads(pathlib.Path(draft_path).read_text())
+        if not isinstance(drafted, dict):
+            raise ValueError("draft must be a JSON object")
+        render(out, drafted=drafted,
+               answer_language=hand_off["answer_language"],
+               quote_style=hand_off["quote_style"],
+               channel_display_name=hand_off["channel_display_name"])
+    except (ValueError, KeyError) as e:
+        raise click.ClickException(str(e)) from e
+    click.echo(f"✓ Rendered {out / 'SKILL.md'} and AGENTS.md / README.md")
+
+
 if __name__ == "__main__":
     main()

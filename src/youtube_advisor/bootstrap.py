@@ -224,10 +224,13 @@ def _write_pending_llm_draft(
 
     payload = {
         "task": (
-            "Polish this advisor's SKILL.md. Read the samples below, then render "
-            "SKILL.md, AGENTS.md, and (optionally) evals/benchmark.json using the "
-            "schema. Anti-patterns and example_queries MUST be specific to this "
-            "channel's content (no generic clichés). When done, delete this file."
+            "Polish this advisor's SKILL.md. Read the samples below, write a JSON "
+            "object with the schema's keys to a file, then run `youtube-advisor "
+            "render-skill <advisor_dir> --draft <file>` to render SKILL.md and "
+            "AGENTS.md (do not write their frontmatter by hand). Optionally write "
+            "evals/benchmark.json. Anti-patterns and example_queries MUST be "
+            "specific to this channel's content (no generic clichés). When done, "
+            "delete this file."
         ),
         "samples": samples_json,
         "schema": {

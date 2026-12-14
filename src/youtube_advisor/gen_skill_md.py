@@ -72,7 +72,26 @@ def generate(advisor_dir: pathlib.Path, *, user_intent: str, answer_language: st
     prompt = _build_prompt(channel_display_name, user_intent, meta,
                            answer_language, quote_style, samples)
     drafted = call_tool(prompt, tool_name="emit_skill_metadata", schema=schema)
+    render(advisor_dir, drafted=drafted, answer_language=answer_language,
+           quote_style=quote_style, channel_display_name=channel_display_name)
 
+
+DRAFT_KEYS = ("description", "purpose", "anti_patterns", "example_queries")
+
+
+def render(advisor_dir: pathlib.Path, *, drafted: dict, answer_language: str,
+           quote_style: str, channel_display_name: str) -> None:
+    """Render SKILL.md, AGENTS.md, README.md, workflow.md and the answer template
+    from drafted metadata (``DRAFT_KEYS``). Used for both the API draft and the
+    AI hand-off draft (``youtube-advisor render-skill``), so neither writes the
+    SKILL.md frontmatter by hand."""
+    missing = [k for k in DRAFT_KEYS if k not in drafted]
+    if missing:
+        raise ValueError(f"draft is missing: {', '.join(missing)}")
+    for k in ("anti_patterns", "example_queries"):
+        if not isinstance(drafted[k], list) or not all(isinstance(x, str) for x in drafted[k]):
+            raise ValueError(f"draft '{k}' must be a list of strings")
+    meta = json.loads((advisor_dir / "references" / "corpus_meta.json").read_text())
     env = template_env()
     ctx = {
         "channel_slug": short_slug(advisor_dir.name),

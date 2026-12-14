@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `youtube-advisor render-skill <advisor> --draft <file>` renders `SKILL.md`, `AGENTS.md` and `README.md` from the JSON the AI drafts in the hand-off step (runs without `ANTHROPIC_API_KEY`), so the AI no longer fills the templates by hand.
 - Video length selection on `bootstrap`: `--min-duration` and `--max-duration` (inclusive bounds; accept plain seconds like `3600`, units like `90m`, `2h`, `1h30m`, `MM:SS`, and `H:MM:SS`). Runs before `--max`, keeps manual `--ids` unconditionally, and keeps videos with unknown length (missing, `0`, or non-numeric) with a single warning showing the count. Saved in `references/selection_filter.yaml` and reused automatically by `update` (older filter files without the keys remain unbounded and untouched). Readable bounds (`≥ 1h`, `≤ 20m`) are shown in the bootstrap confirmation prompt and post-run guide.
 - A duration bound turns off the capped channel listing, so `bootstrap` and each `update` look up the date of every video on the channel (one yt-dlp call per video, as with `--since`).
 
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Embedding builds now spot changed transcripts by a hash of their content. The hashes are stored in `embeddings.npz`, so a `git checkout` or `touch` no longer re-embeds the corpus. An `embeddings.npz` written by an older version gets its hashes on the next run, and its vectors are kept rather than recomputed. Only transcripts newer than that file's last build are re-embedded. To force a full re-embed, delete `references/embeddings.npz`.
 
 ### Fixed
-- The generated advisor's `SKILL.md` now writes its `description` as a quoted YAML string. Before, a description with `: `, a leading quote, `#`, `-` or a newline made the frontmatter invalid YAML, so the skill could not load. Existing advisors get the fix on their next render.
+- The generated advisor's `SKILL.md` now writes its `description` as a quoted YAML string. Before, a description with `: `, a leading quote, `#`, `-` or a newline made the frontmatter invalid YAML, so the skill could not load. This covers the stub, the API-drafted version and the AI hand-off (`render-skill`). Existing advisors get the fix on their next render.
 - `update` no longer counts a video that is still on the channel as removed when it falls past the `max` cut or outside the filter, so `--prune` keeps its transcript.
 - `update` no longer treats a listed video whose upload date could not be read (a YouTube block) as removed; before, a blocked date pass made `--prune` delete the whole corpus of a fully listed advisor. The dropped entries are now counted in one warning.
 - After a bootstrap that YouTube blocked before any transcript landed, `update` now detects the corpus language from the transcripts it fetches and resolves an `auto` quote style again (a fixed `--quote-style` is kept). While the AI hand-off is still pending, the stub SKILL.md and `.pending-llm-draft.json` are rewritten with the new values.
