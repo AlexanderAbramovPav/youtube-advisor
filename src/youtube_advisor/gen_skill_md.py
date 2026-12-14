@@ -1,12 +1,10 @@
 from __future__ import annotations
 import json
 import pathlib
-from jinja2 import Environment, FileSystemLoader
 
 from ._llm import call_tool
-from ._md import sample_transcripts
+from ._md import sample_transcripts, template_env
 from ._naming import short_slug
-from ._paths import TEMPLATES_DIR
 
 
 def _sample_transcripts(advisor_dir: pathlib.Path, n: int = 8) -> list[str]:
@@ -74,8 +72,28 @@ def generate(advisor_dir: pathlib.Path, *, user_intent: str, answer_language: st
     prompt = _build_prompt(channel_display_name, user_intent, meta,
                            answer_language, quote_style, samples)
     drafted = call_tool(prompt, tool_name="emit_skill_metadata", schema=schema)
+    render(advisor_dir, drafted=drafted, answer_language=answer_language,
+           quote_style=quote_style, channel_display_name=channel_display_name)
 
-    env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), keep_trailing_newline=True)
+
+DRAFT_KEYS = ("description", "purpose", "anti_patterns", "example_queries")
+
+
+def render(advisor_dir: pathlib.Path, *, drafted: dict, answer_language: str,
+           quote_style: str, channel_display_name: str) -> None:
+    """Render SKILL.md, AGENTS.md, README.md, workflow.md and the answer template
+    from drafted metadata (``DRAFT_KEYS``). Used for both the API draft and the
+    AI hand-off draft (``youtube-advisor render-skill``), so neither writes the
+    SKILL.md frontmatter by hand."""
+    advisor_dir = pathlib.Path(advisor_dir).resolve()  # "." must still give the slug
+    missing = [k for k in DRAFT_KEYS if k not in drafted]
+    if missing:
+        raise ValueError(f"draft is missing: {', '.join(missing)}")
+    for k in ("anti_patterns", "example_queries"):
+        if not isinstance(drafted[k], list) or not all(isinstance(x, str) for x in drafted[k]):
+            raise ValueError(f"draft '{k}' must be a list of strings")
+    meta = json.loads((advisor_dir / "references" / "corpus_meta.json").read_text())
+    env = template_env()
     ctx = {
         "channel_slug": short_slug(advisor_dir.name),
         "advisor_title": f"{channel_display_name} advisor",

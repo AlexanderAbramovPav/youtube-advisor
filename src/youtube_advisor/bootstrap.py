@@ -5,7 +5,6 @@ import shutil
 from datetime import date, datetime, timezone
 
 import click
-from jinja2 import Environment, FileSystemLoader
 
 from ._cookies import resolve_cookies
 from ._progress import Progress
@@ -19,7 +18,7 @@ from ._paths import TEMPLATES_DIR
 from .gen_benchmark import generate as gen_bench
 from .eval_runner import run as run_evals
 from .postrun_guide import bootstrap_guide
-from ._md import parse_frontmatter, dump_yaml, sample_transcripts
+from ._md import parse_frontmatter, dump_yaml, sample_transcripts, template_env
 from ._naming import short_slug
 
 
@@ -170,7 +169,7 @@ def _write_stub_skill(
         f"What advice has {channel_display_name} given on V?",
     ]
 
-    env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), keep_trailing_newline=True)
+    env = template_env()
     ctx = {
         "channel_slug": slug,
         "advisor_title": f"{channel_display_name} advisor",
@@ -225,10 +224,13 @@ def _write_pending_llm_draft(
 
     payload = {
         "task": (
-            "Polish this advisor's SKILL.md. Read the samples below, then render "
-            "SKILL.md, AGENTS.md, and (optionally) evals/benchmark.json using the "
-            "schema. Anti-patterns and example_queries MUST be specific to this "
-            "channel's content (no generic clichés). When done, delete this file."
+            "Polish this advisor's SKILL.md. Read the samples below, write a JSON "
+            "object with the schema's keys to a file, then run `youtube-advisor "
+            "render-skill <advisor_dir> --draft <file>` to render SKILL.md and "
+            "AGENTS.md (do not write their frontmatter by hand). Optionally write "
+            "evals/benchmark.json. Anti-patterns and example_queries MUST be "
+            "specific to this channel's content (no generic clichés). When done, "
+            "delete this file."
         ),
         "samples": samples_json,
         "schema": {

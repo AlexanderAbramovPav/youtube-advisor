@@ -7,6 +7,9 @@ import tempfile
 from typing import Any
 
 import yaml
+from jinja2 import Environment, FileSystemLoader
+
+from ._paths import TEMPLATES_DIR
 
 
 def atomic_write_text(path: pathlib.Path, content: str) -> None:
@@ -49,6 +52,25 @@ def video_id_from_filename(p: pathlib.Path) -> str:
 def dump_yaml(obj: Any) -> str:
     """Project-standard YAML dump: unicode-preserving, key-order-preserving."""
     return yaml.safe_dump(obj, allow_unicode=True, sort_keys=False)
+
+
+def yaml_scalar(value: Any) -> str:
+    """Render ``value`` as one double-quoted YAML scalar for a frontmatter line.
+
+    Generated text may hold ": ", quotes, "#", a leading "-" or newlines; a
+    bare ``key: {{ value }}`` then makes invalid or different YAML. The dump
+    escapes all of these and keeps non-ASCII text readable.
+    """
+    return yaml.safe_dump(str(value), default_style='"', allow_unicode=True,
+                          width=float("inf")).rstrip("\n")
+
+
+def template_env(**kwargs: Any) -> Environment:
+    """Jinja environment over the package templates, with the ``yaml_scalar`` filter."""
+    kwargs.setdefault("keep_trailing_newline", True)
+    env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), **kwargs)
+    env.filters["yaml_scalar"] = yaml_scalar
+    return env
 
 
 def sample_transcripts(advisor_dir: pathlib.Path, n: int, *,

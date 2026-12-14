@@ -91,7 +91,7 @@ Whenever `bootstrap` ran without `ANTHROPIC_API_KEY` (the default Claude Code ca
 
 1. Read `<advisor>/.pending-llm-draft.json` (it contains the schema, ~8 transcript excerpts, the corpus metadata, the user intent, and the output paths).
 2. Draft a polished `SKILL.md` directly from those samples — anti-patterns must be specific to THIS channel's actual failure modes (not generic clichés), and example_queries must be real questions this corpus can answer well.
-3. Re-render `SKILL.md` and `AGENTS.md` at the paths listed in `output_paths`. Use the same Jinja templates the stub came from (`templates/advisor.SKILL.md.tmpl`, `advisor.AGENTS.md.tmpl`) — only the description/purpose/anti_patterns/example_queries change.
+3. Write the draft as a JSON object with the `schema` keys (`description`, `purpose`, `anti_patterns`, `example_queries`; the last two are lists of strings) to a file, then run `youtube-advisor render-skill <advisor> --draft <file>`. It re-renders `SKILL.md`, `AGENTS.md` and `README.md` from the same templates as the stub and writes the description as a quoted YAML string. Do not render the templates or edit the frontmatter by hand: a description with `: `, `#` or quotes breaks unquoted YAML and the advisor will not load.
 4. (Optional) Draft `evals/benchmark.json` (10–20 channel-grounded Q/A items with `expected_quote_video_ids` and `must_terms`) so the user can later run a quality check.
 5. **Delete `.pending-llm-draft.json`** — that marker file's presence means "AI hasn't polished yet". Removing it signals the advisor is ready.
 
